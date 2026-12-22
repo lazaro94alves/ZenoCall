@@ -1,0 +1,4 @@
+-keep class com.zenocall.app.** { *; }
+-keepattributes *Annotation*
+-dontwarn com.google.android.gms.**
+-dontwarn com.google.android.ump.**
