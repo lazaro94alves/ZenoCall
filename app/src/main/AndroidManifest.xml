@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http:&#47;&#47;https://android.com&#47;apk&#47;res&#47;android">
+<manifest xmlns:android="http&#58;&#47;&#47;schemas&#46;android&#46;com&#47;apk&#47;res&#47;android">
 
     <uses-feature
         android:name="android.hardware.telephony"
