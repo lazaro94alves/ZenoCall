@@ -1,11 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.ZenoCall" parent="Theme.Material3.Dark.NoActionBar">
-        <item name="android:windowBackground">@color/bg_dark</item>
-        <item name="android:statusBarColor">@color/bg_dark</item>
-        <item name="android:navigationBarColor">@color/bg_dark</item>
+    <style name="Theme.ZenoCall" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/day_bg</item>
+        <item name="android:statusBarColor">@color/green_active</item>
+        <item name="android:navigationBarColor">@color/day_bg</item>
         <item name="colorPrimary">@color/green_active</item>
         <item name="colorSecondary">@color/blue_extended</item>
     </style>
 </resources>
-
