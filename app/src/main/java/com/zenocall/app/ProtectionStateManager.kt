@@ -12,6 +12,7 @@ object ProtectionStateManager {
     private const val KEY_PLAN_HOURS = "plan_hours"
     private const val KEY_SIGNATURE = "state_sig"
     private const val KEY_AD_STEP = "ad_step_count"
+    private const val KEY_AD_TARGET = "ad_target_count"
     private const val KEY_AD_SEQ_START = "ad_seq_start_utc"
     private const val SECRET_SALT = "ZenoCall_Global_Shield_2026_v1"
 
@@ -28,6 +29,7 @@ object ProtectionStateManager {
             .putInt(KEY_PLAN_HOURS, hours)
             .putString(KEY_SIGNATURE, sig)
             .putInt(KEY_AD_STEP, 0)
+            .putInt(KEY_AD_TARGET, 0)
             .putLong(KEY_AD_SEQ_START, 0L)
             .commit()
         AlarmAndBootReceivers.cancelNotification(appCtx)
@@ -41,6 +43,7 @@ object ProtectionStateManager {
             .putInt(KEY_PLAN_HOURS, 0)
             .putString(KEY_SIGNATURE, "")
             .putInt(KEY_AD_STEP, 0)
+            .putInt(KEY_AD_TARGET, 0)
             .putLong(KEY_AD_SEQ_START, 0L)
             .commit()
         AlarmAndBootReceivers.cancelExpirationAlarm(appCtx)
@@ -75,32 +78,35 @@ object ProtectionStateManager {
         return if (getRemainingMillis(context) > 0L) prefs.getLong(KEY_EXPIRY_UTC, 0L) else 0L
     }
 
-    fun saveAdSequenceStep(context: Context, completedCount: Int) {
+    fun saveAdSequenceStep(context: Context, completedCount: Int, targetCount: Int) {
         val appCtx = context.applicationContext
         val prefs = appCtx.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
         val now = System.currentTimeMillis()
         val start = prefs.getLong(KEY_AD_SEQ_START, 0L).let { if (it <= 0L) now else it }
         prefs.edit()
             .putInt(KEY_AD_STEP, completedCount)
+            .putInt(KEY_AD_TARGET, targetCount)
             .putLong(KEY_AD_SEQ_START, start)
             .commit()
     }
 
-    fun getValidAdSequenceStep(context: Context): Int {
+    fun getValidAdSequence(context: Context): Pair<Int, Int> {
         val prefs = context.applicationContext.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
         val step = prefs.getInt(KEY_AD_STEP, 0)
+        val target = prefs.getInt(KEY_AD_TARGET, 0)
         val start = prefs.getLong(KEY_AD_SEQ_START, 0L)
-        if (step <= 0 || start <= 0L) return 0
+        if (step <= 0 || target <= 0 || start <= 0L) return Pair(0, 0)
         if (System.currentTimeMillis() - start > 15 * 60_000L) {
             clearAdSequence(context)
-            return 0
+            return Pair(0, 0)
         }
-        return step
+        return Pair(step, target)
     }
 
     fun clearAdSequence(context: Context) {
         context.applicationContext.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE).edit()
             .putInt(KEY_AD_STEP, 0)
+            .putInt(KEY_AD_TARGET, 0)
             .putLong(KEY_AD_SEQ_START, 0L)
             .commit()
     }
@@ -118,4 +124,3 @@ object ProtectionStateManager {
         }
     }
 }
-
