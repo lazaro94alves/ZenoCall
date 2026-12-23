@@ -22,7 +22,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content">
 
-            <!-- PÁGINA 1: BOAS-VINDAS, LOGOMARCA, DIA/NOITE, IDIOMAS E CRÉDITOS -->
+            <!-- PÁGINA 1: BOAS-VINDAS 3D -->
             <LinearLayout
                 android:id="@+id/page1Welcome"
                 android:layout_width="match_parent"
@@ -48,13 +48,13 @@
                 </LinearLayout>
 
                 <com.google.android.material.card.MaterialCardView
-                    android:layout_width="96dp"
-                    android:layout_height="96dp"
-                    android:layout_marginTop="8dp"
-                    app:cardCornerRadius="24dp"
-                    app:cardElevation="10dp"
-                    app:strokeColor="@color/green_active"
-                    app:strokeWidth="2dp">
+                    android:layout_width="104dp"
+                    android:layout_height="104dp"
+                    android:layout_marginTop="6dp"
+                    app:cardCornerRadius="26dp"
+                    app:cardElevation="14dp"
+                    app:strokeColor="#34D399"
+                    app:strokeWidth="2.5dp">
 
                     <ImageView
                         android:layout_width="match_parent"
@@ -71,14 +71,14 @@
                     android:layout_marginTop="10dp"
                     android:text="ZenoCall"
                     android:textColor="@color/day_text_primary"
-                    android:textSize="26sp"
+                    android:textSize="28sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/tvP1SelectLang"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
+                    android:layout_marginTop="14dp"
                     android:layout_marginBottom="8dp"
                     android:text="Idioma / Language"
                     android:textColor="@color/day_text_primary"
@@ -90,8 +90,8 @@
                     android:layout_width="match_parent"
                     android:layout_height="56dp"
                     android:layout_marginBottom="10dp"
-                    app:cardCornerRadius="14dp"
-                    app:cardElevation="6dp"
+                    app:cardCornerRadius="16dp"
+                    app:cardElevation="8dp"
                     app:strokeWidth="2dp">
 
                     <TextView
@@ -109,8 +109,8 @@
                     android:layout_width="match_parent"
                     android:layout_height="56dp"
                     android:layout_marginBottom="10dp"
-                    app:cardCornerRadius="14dp"
-                    app:cardElevation="6dp"
+                    app:cardCornerRadius="16dp"
+                    app:cardElevation="8dp"
                     app:strokeWidth="2dp">
 
                     <TextView
@@ -122,14 +122,13 @@
                         android:textSize="17sp"
                         android:textStyle="bold" />
                 </com.google.android.material.card.MaterialCardView>
-
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/cardLangEs"
                     android:layout_width="match_parent"
                     android:layout_height="56dp"
                     android:layout_marginBottom="16dp"
-                    app:cardCornerRadius="14dp"
-                    app:cardElevation="6dp"
+                    app:cardCornerRadius="16dp"
+                    app:cardElevation="8dp"
                     app:strokeWidth="2dp">
 
                     <TextView
@@ -141,23 +140,25 @@
                         android:textSize="17sp"
                         android:textStyle="bold" />
                 </com.google.android.material.card.MaterialCardView>
-                <com.google.android.material.button.MaterialButton
+
+                <Button
                     android:id="@+id/btnStartP1"
                     android:layout_width="match_parent"
-                    android:layout_height="56dp"
-                    android:backgroundTint="@color/green_active"
+                    android:layout_height="62dp"
+                    android:background="@drawable/bg_3d_green"
+                    android:paddingBottom="4dp"
                     android:text="Começar"
+                    android:textAllCaps="false"
                     android:textColor="#FFFFFF"
                     android:textSize="17sp"
                     android:textStyle="bold"
-                    app:cornerRadius="16dp"
-                    app:elevation="8dp" />
+                    app:backgroundTint="@null" />
 
                 <TextView
                     android:id="@+id/tvCreditsP1"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="24dp"
+                    android:layout_marginTop="22dp"
                     android:alpha="0.45"
                     android:gravity="center"
                     android:text="Criado por Lázaro Alves"
@@ -165,7 +166,7 @@
                     android:textSize="10sp" />
             </LinearLayout>
 
-            <!-- PÁGINA 2: ATIVAÇÃO DO ESCUDO (1, 3 E 7 DIAS EM 3D) -->
+            <!-- PÁGINA 2: ATIVAÇÃO 3D TECNOLÓGICA (SEM BOTÕES LARANJA) -->
             <LinearLayout
                 android:id="@+id/page2Activate"
                 android:layout_width="match_parent"
@@ -187,7 +188,7 @@
                         android:layout_weight="1"
                         android:text="ZenoCall"
                         android:textColor="@color/day_text_primary"
-                        android:textSize="22sp"
+                        android:textSize="24sp"
                         android:textStyle="bold" />
 
                     <com.google.android.material.button.MaterialButton
@@ -204,65 +205,66 @@
                     android:id="@+id/tvP2Subtitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:paddingBottom="12dp"
+                    android:paddingBottom="18dp"
                     android:textColor="@color/day_text_secondary"
-                    android:textSize="14sp" />
-
-                <LinearLayout
-                    android:id="@+id/layoutPermissions"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:paddingBottom="8dp" />
+                    android:textSize="15sp" />
 
                 <TextView
                     android:id="@+id/tvOfflineNotice"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="10dp"
+                    android:layout_marginBottom="12dp"
                     android:gravity="center"
                     android:textColor="@color/amber_warn"
                     android:textSize="13sp"
                     android:visibility="gone" />
 
-                <com.google.android.material.button.MaterialButton
+                <Button
                     android:id="@+id/btnActivate24h"
                     android:layout_width="match_parent"
-                    android:layout_height="64dp"
-                    android:layout_marginBottom="12dp"
-                    android:backgroundTint="@color/green_active"
+                    android:layout_height="72dp"
+                    android:layout_marginBottom="16dp"
+                    android:background="@drawable/bg_3d_green"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:paddingBottom="4dp"
+                    android:textAllCaps="false"
                     android:textColor="#FFFFFF"
-                    android:textSize="14sp"
+                    android:textSize="15sp"
                     android:textStyle="bold"
-                    app:cornerRadius="16dp"
-                    app:elevation="8dp" />
-
-                <com.google.android.material.button.MaterialButton
+                    app:backgroundTint="@null" />
+                <Button
                     android:id="@+id/btnActivate72h"
                     android:layout_width="match_parent"
-                    android:layout_height="64dp"
-                    android:layout_marginBottom="12dp"
-                    android:backgroundTint="@color/blue_extended"
+                    android:layout_height="72dp"
+                    android:layout_marginBottom="16dp"
+                    android:background="@drawable/bg_3d_blue"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:paddingBottom="4dp"
+                    android:textAllCaps="false"
                     android:textColor="#FFFFFF"
-                    android:textSize="14sp"
+                    android:textSize="15sp"
                     android:textStyle="bold"
-                    app:cornerRadius="16dp"
-                    app:elevation="8dp" />
+                    app:backgroundTint="@null" />
 
-                <com.google.android.material.button.MaterialButton
+                <Button
                     android:id="@+id/btnActivate7d"
                     android:layout_width="match_parent"
-                    android:layout_height="64dp"
-                    android:layout_marginBottom="12dp"
-                    android:backgroundTint="@color/gold_7days"
+                    android:layout_height="72dp"
+                    android:layout_marginBottom="16dp"
+                    android:background="@drawable/bg_3d_gold"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:paddingBottom="4dp"
+                    android:textAllCaps="false"
                     android:textColor="#1E1B08"
-                    android:textSize="14sp"
+                    android:textSize="15sp"
                     android:textStyle="bold"
-                    app:cornerRadius="16dp"
-                    app:elevation="10dp" />
+                    app:backgroundTint="@null" />
             </LinearLayout>
 
-            <!-- PÁGINA 3: ESCUDO ATIVO, CONTAGEM REGRESSIVA, DESATIVAR, PRIVACIDADE E RESET -->
+            <!-- PÁGINA 3: ESCUDO ATIVO 3D -->
             <LinearLayout
                 android:id="@+id/page3Active"
                 android:layout_width="match_parent"
@@ -284,7 +286,7 @@
                         android:layout_weight="1"
                         android:text="ZenoCall"
                         android:textColor="@color/day_text_primary"
-                        android:textSize="22sp"
+                        android:textSize="24sp"
                         android:textStyle="bold" />
 
                     <com.google.android.material.button.MaterialButton
@@ -301,11 +303,11 @@
                     android:id="@+id/cardStatus"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="16dp"
-                    app:cardCornerRadius="20dp"
-                    app:cardElevation="10dp"
-                    app:strokeColor="@color/green_active"
-                    app:strokeWidth="2dp">
+                    android:layout_marginBottom="18dp"
+                    app:cardCornerRadius="22dp"
+                    app:cardElevation="14dp"
+                    app:strokeColor="#34D399"
+                    app:strokeWidth="2.5dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -318,7 +320,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="🛡️"
-                            android:textSize="48sp" />
+                            android:textSize="50sp" />
 
                         <TextView
                             android:id="@+id/tvStatusTitle"
@@ -326,7 +328,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
                             android:textColor="@color/green_active"
-                            android:textSize="20sp"
+                            android:textSize="21sp"
                             android:textStyle="bold" />
 
                         <TextView
@@ -336,7 +338,7 @@
                             android:layout_marginTop="8dp"
                             android:accessibilityLiveRegion="none"
                             android:textColor="@color/green_active"
-                            android:textSize="22sp"
+                            android:textSize="23sp"
                             android:textStyle="bold" />
 
                         <TextView
@@ -349,17 +351,18 @@
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
-                <com.google.android.material.button.MaterialButton
+                <Button
                     android:id="@+id/btnDisableProtection"
                     android:layout_width="match_parent"
-                    android:layout_height="56dp"
+                    android:layout_height="62dp"
                     android:layout_marginBottom="8dp"
-                    android:backgroundTint="@color/red_danger"
+                    android:background="@drawable/bg_3d_red"
+                    android:paddingBottom="4dp"
+                    android:textAllCaps="false"
                     android:textColor="#FFFFFF"
                     android:textSize="15sp"
                     android:textStyle="bold"
-                    app:cornerRadius="16dp"
-                    app:elevation="8dp" />
+                    app:backgroundTint="@null" />
 
                 <TextView
                     android:id="@+id/tvDisableHint"
@@ -408,7 +411,7 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
-    <!-- SPLASH RÁPIDO AO ENTRAR NAS PÁGINAS 2 OU 3 -->
+    <!-- SPLASH RÁPIDO 3D -->
     <LinearLayout
         android:id="@+id/splashOverlay"
         android:layout_width="0dp"
@@ -426,12 +429,12 @@
         app:layout_constraintEnd_toEndOf="parent">
 
         <com.google.android.material.card.MaterialCardView
-            android:layout_width="116dp"
-            android:layout_height="116dp"
+            android:layout_width="120dp"
+            android:layout_height="120dp"
             app:cardCornerRadius="28dp"
-            app:cardElevation="14dp"
-            app:strokeColor="@color/green_active"
-            app:strokeWidth="2dp">
+            app:cardElevation="16dp"
+            app:strokeColor="#34D399"
+            app:strokeWidth="2.5dp">
 
             <ImageView
                 android:layout_width="match_parent"
