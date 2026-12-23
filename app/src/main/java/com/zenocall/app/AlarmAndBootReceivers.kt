@@ -9,14 +9,16 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.BitmapFactory
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 
 object AlarmAndBootReceivers {
-    private const val CHANNEL_ID = "zenocall_expiration_channel"
+    private const val CHANNEL_ID = "zenocall_silent_expiration_v2"
     private const val NOTIF_ID = 2026
     private const val ALARM_REQ_CODE = 7224
+    const val EXTRA_OPEN_RENEW = "open_renew_page"
 
     fun scheduleExpirationAlarm(context: Context, triggerAtUtc: Long) {
         val appCtx = context.applicationContext
@@ -52,24 +54,34 @@ object AlarmAndBootReceivers {
         val nm = appCtx.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "Shield Expiration",
-            NotificationManager.IMPORTANCE_DEFAULT
-        )
+            "ZenoCall Status",
+            NotificationManager.IMPORTANCE_LOW
+        ).apply {
+            setSound(null, null)
+            enableVibration(false)
+            enableLights(false)
+        }
         nm.createNotificationChannel(channel)
 
         val lang = StringsProvider.getLanguage(appCtx)
         val openIntent = Intent(appCtx, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(EXTRA_OPEN_RENEW, true)
         }
         val contentPi = PendingIntent.getActivity(
             appCtx, 1, openIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        val logoBitmap = BitmapFactory.decodeResource(appCtx.resources, R.mipmap.ic_launcher)
+
         val notif = NotificationCompat.Builder(appCtx, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setLargeIcon(logoBitmap)
             .setContentTitle(StringsProvider.text(lang, "notif_exp_title"))
             .setContentText(StringsProvider.text(lang, "notif_exp_body"))
+            .setSilent(true)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
             .setContentIntent(contentPi)
             .setAutoCancel(true)
             .build()
@@ -99,6 +111,8 @@ class BootReceiver : BroadcastReceiver() {
             val expiry = ProtectionStateManager.getExpiryUtc(context)
             if (expiry > System.currentTimeMillis()) {
                 AlarmAndBootReceivers.scheduleExpirationAlarm(context, expiry)
+            } else {
+                AlarmAndBootReceivers.showExpirationNotification(context)
             }
         }
     }
