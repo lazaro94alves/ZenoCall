@@ -4,16 +4,12 @@ import android.Manifest
 import android.app.role.RoleManager
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.content.res.ColorStateList
 import android.net.ConnectivityManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.os.PowerManager
-import android.provider.Settings
 import android.view.View
-import android.widget.Button
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
@@ -36,6 +32,7 @@ class MainActivity : AppCompatActivity() {
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
     private var isProcessingAction = false
     private var currentPage = 1
+    private var pendingPlanAfterPerms: Triple<Int, Int, Int>? = null
     private val uiHandler = Handler(Looper.getMainLooper())
 
     private val tickerRunnable = object : Runnable {
@@ -47,7 +44,9 @@ class MainActivity : AppCompatActivity() {
 
     private val roleLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
-    ) { refreshAllStates() }
+    ) {
+        if (isCallScreeningRoleHeld()) continuePendingPlanIfReady()
+    }
 
     private val contactsPermLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -56,16 +55,16 @@ class MainActivity : AppCompatActivity() {
             lifecycleScope.launch(Dispatchers.IO) {
                 ContactsIndexManager.rebuildIndexSync(applicationContext)
                 ContactsIndexManager.scheduleBackgroundSync(applicationContext)
-                withContext(Dispatchers.Main) { refreshAllStates() }
+                withContext(Dispatchers.Main) { continuePendingPlanIfReady() }
             }
         } else {
-            refreshAllStates()
+            pendingPlanAfterPerms = null
         }
     }
 
     private val notifPermLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) { refreshAllStates() }
+    ) { continuePendingPlanIfReady() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -112,7 +111,6 @@ class MainActivity : AppCompatActivity() {
         bannerAdView = null
         super.onDestroy()
     }
-
     private fun decideInitialPage(fromNotification: Boolean) {
         val active = ProtectionStateManager.getRemainingMillis(this) > 0L &&
             isCallScreeningRoleHeld() && hasContactsPermission()
@@ -129,6 +127,7 @@ class MainActivity : AppCompatActivity() {
             else -> switchToPage(1)
         }
     }
+
     private fun showQuickSplashAndGoTo(targetPage: Int) {
         switchToPage(targetPage)
         binding.splashOverlay.visibility = View.VISIBLE
@@ -176,20 +175,17 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupPage2Controls() {
         binding.btnActivate24h.setOnClickListener {
-            if (!guardActionReady()) return@setOnClickListener
-            startAdPlanFlow(completedSoFar = 0, targetAds = 1, rewardHours = 24)
+            tryStartPlanWithAutoPermissions(completedSoFar = 0, targetAds = 1, rewardHours = 24)
         }
         binding.btnActivate72h.setOnClickListener {
-            if (!guardActionReady()) return@setOnClickListener
             val saved = ProtectionStateManager.getValidAdSequence(this)
             val startStep = if (saved.second == 3) saved.first else 0
-            startAdPlanFlow(completedSoFar = startStep, targetAds = 3, rewardHours = 72)
+            tryStartPlanWithAutoPermissions(completedSoFar = startStep, targetAds = 3, rewardHours = 72)
         }
         binding.btnActivate7d.setOnClickListener {
-            if (!guardActionReady()) return@setOnClickListener
             val saved = ProtectionStateManager.getValidAdSequence(this)
             val startStep = if (saved.second == 5) saved.first else 0
-            startAdPlanFlow(completedSoFar = startStep, targetAds = 5, rewardHours = 168)
+            tryStartPlanWithAutoPermissions(completedSoFar = startStep, targetAds = 5, rewardHours = 168)
         }
     }
 
@@ -203,7 +199,7 @@ class MainActivity : AppCompatActivity() {
                     ProtectionStateManager.disableProtection(this)
                     switchToPage(2)
                 }
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(StringsProvider.text(lang, "btn_cancel"), null)
                 .show()
         }
 
@@ -218,7 +214,7 @@ class MainActivity : AppCompatActivity() {
                     StringsProvider.resetAllPreferences(this)
                     switchToPage(1)
                 }
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(StringsProvider.text(lang, "btn_cancel"), null)
                 .show()
         }
 
@@ -231,21 +227,35 @@ class MainActivity : AppCompatActivity() {
                 .show()
         }
     }
-    private fun guardActionReady(): Boolean {
-        if (isProcessingAction) return false
+    private fun tryStartPlanWithAutoPermissions(completedSoFar: Int, targetAds: Int, rewardHours: Int) {
+        if (isProcessingAction) return
         if (!NetworkHelper.isInternetValidated(this)) {
             updateNetworkAndButtonsUi()
-            return false
+            return
         }
+        pendingPlanAfterPerms = Triple(completedSoFar, targetAds, rewardHours)
+        continuePendingPlanIfReady()
+    }
+
+    private fun continuePendingPlanIfReady() {
+        val plan = pendingPlanAfterPerms ?: return
         if (!isCallScreeningRoleHeld()) {
             requestCallScreeningRoleWithGuide()
-            return false
+            return
         }
         if (!hasContactsPermission()) {
             showContactsDisclosureAndRequest()
-            return false
+            return
         }
-        return true
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+            != PackageManager.PERMISSION_GRANTED
+        ) {
+            notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            return
+        }
+        pendingPlanAfterPerms = null
+        startAdPlanFlow(plan.first, plan.second, plan.third)
     }
 
     private fun startAdPlanFlow(completedSoFar: Int, targetAds: Int, rewardHours: Int) {
@@ -291,10 +301,22 @@ class MainActivity : AppCompatActivity() {
         val lang = StringsProvider.getLanguage(this)
         val nextNum = completed + 1
         AlertDialog.Builder(this)
-            .setCancelable(true)
+            .setCancelable(false)
             .setMessage(String.format(StringsProvider.text(lang, "ad_step"), completed, targetAds))
             .setPositiveButton(String.format(StringsProvider.text(lang, "ad_next"), nextNum, targetAds)) { _, _ ->
                 startAdPlanFlow(completed, targetAds, rewardHours)
+            }
+            .setNegativeButton(StringsProvider.text(lang, "btn_cancel")) { _, _ ->
+                AlertDialog.Builder(this)
+                    .setCancelable(false)
+                    .setMessage(StringsProvider.text(lang, "confirm_cancel_ads"))
+                    .setPositiveButton(StringsProvider.text(lang, "yes")) { _, _ ->
+                        ProtectionStateManager.clearAdSequence(this)
+                    }
+                    .setNegativeButton(StringsProvider.text(lang, "no")) { _, _ ->
+                        showNextAdStepDialog(completed, targetAds, rewardHours)
+                    }
+                    .show()
             }
             .show()
     }
@@ -331,6 +353,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
     }
+
     private fun refreshAllStates() {
         val lang = StringsProvider.getLanguage(this)
         val isDark = StringsProvider.isDarkMode(this)
@@ -361,7 +384,6 @@ class MainActivity : AppCompatActivity() {
         binding.btnResetApp.text = StringsProvider.text(lang, "btn_reset")
         binding.tvPrivacyLink.text = StringsProvider.text(lang, "privacy_link")
 
-        rebuildPermissionButtons(lang)
         updateCountdownAndAutoSwitch()
         updateNetworkAndButtonsUi()
     }
@@ -394,7 +416,6 @@ class MainActivity : AppCompatActivity() {
         binding.btnThemeToggleP3.setTextColor(primary)
         binding.btnResetApp.setTextColor(secondary)
     }
-
     private fun highlightLanguageCard(
         card: com.google.android.material.card.MaterialCardView,
         label: android.widget.TextView,
@@ -410,44 +431,6 @@ class MainActivity : AppCompatActivity() {
             card.strokeColor = getColor(if (isDark) R.color.night_border else R.color.day_border)
             label.setTextColor(getColor(if (isDark) R.color.night_text_primary else R.color.day_text_primary))
         }
-    }
-
-    private fun rebuildPermissionButtons(lang: String) {
-        binding.layoutPermissions.removeAllViews()
-        if (!isCallScreeningRoleHeld()) {
-            addPermButton(StringsProvider.text(lang, "perm_role")) { requestCallScreeningRoleWithGuide() }
-        }
-        if (!hasContactsPermission()) {
-            addPermButton(StringsProvider.text(lang, "perm_contacts")) { showContactsDisclosureAndRequest() }
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
-            != PackageManager.PERMISSION_GRANTED
-        ) {
-            addPermButton(StringsProvider.text(lang, "perm_notif")) {
-                notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-            }
-        }
-        val pm = getSystemService(POWER_SERVICE) as? PowerManager
-        if (pm != null && !pm.isIgnoringBatteryOptimizations(packageName)) {
-            addPermButton(StringsProvider.text(lang, "perm_battery")) {
-                try {
-                    startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
-                } catch (_: Exception) {
-                }
-            }
-        }
-    }
-
-    private fun addPermButton(label: String, onClick: () -> Unit) {
-        val btn = Button(this).apply {
-            text = "⚠️ $label"
-            isAllCaps = false
-            backgroundTintList = ColorStateList.valueOf(getColor(R.color.amber_warn))
-            setTextColor(getColor(android.R.color.white))
-            setOnClickListener { onClick() }
-        }
-        binding.layoutPermissions.addView(btn)
     }
 
     private fun updateCountdownAndAutoSwitch() {
@@ -513,6 +496,9 @@ class MainActivity : AppCompatActivity() {
                         roleLauncher.launch(rm.createRequestRoleIntent(RoleManager.ROLE_CALL_SCREENING))
                     }
                 }
+                .setNegativeButton(StringsProvider.text(lang, "btn_cancel")) { _, _ ->
+                    pendingPlanAfterPerms = null
+                }
                 .show()
         }
     }
@@ -529,7 +515,9 @@ class MainActivity : AppCompatActivity() {
             .setPositiveButton("OK") { _, _ ->
                 contactsPermLauncher.launch(Manifest.permission.READ_CONTACTS)
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(StringsProvider.text(lang, "btn_cancel")) { _, _ ->
+                pendingPlanAfterPerms = null
+            }
             .show()
     }
 }
