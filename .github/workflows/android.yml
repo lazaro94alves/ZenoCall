@@ -26,7 +26,7 @@ jobs:
 
       - name: Decode Keystore
         run: |
-          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > app/upload-keystore.jks
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > "${{ github.workspace }}/app/upload-keystore.jks"
 
       - name: Build Signed Release AAB
         env:
@@ -34,10 +34,15 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          gradle bundleRelease -Pandroid.injected.signing.store.file=upload-keystore.jks -Pandroid.injected.signing.store.password=$KEYSTORE_PASSWORD -Pandroid.injected.signing.key.alias=$KEY_ALIAS -Pandroid.injected.signing.key.password=$KEY_PASSWORD
+          gradle bundleRelease \
+            -Pandroid.injected.signing.store.file="${{ github.workspace }}/app/upload-keystore.jks" \
+            -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
+            -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+            -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
 
       - name: Upload Release AAB Artifact
         uses: actions/upload-artifact@v4
         with:
           name: ZenoCall-PlayStore-AAB
           path: app/build/outputs/bundle/release/app-release.aab
+
