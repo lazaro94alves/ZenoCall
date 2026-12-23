@@ -4,7 +4,6 @@ import android.app.Activity
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemClock
 import android.widget.FrameLayout
 import com.google.android.gms.ads.AdError
 import com.google.android.gms.ads.AdRequest
@@ -20,83 +19,70 @@ import com.google.android.ump.UserMessagingPlatform
 import java.util.concurrent.atomic.AtomicBoolean
 
 object AdManager {
-    // IDs de Teste Oficiais do Google AdMob (troque pelos seus IDs reais antes de publicar)
-    private const val BANNER_AD_UNIT_ID = "ca-app-pub-3940256099942544/6300978111"
-    private const val REWARDED_AD_UNIT_ID = "ca-app-pub-3940256099942544/5224354917"
-    private const val AD_EXPIRY_MS = 50 * 60_000L
+    private const val BANNER_UNIT_ID = "ca-app-pub-1196327630205654/2465983715"
+    private const val REWARDED_UNIT_ID = "ca-app-pub-1196327630205654/6726819040"
 
-    private val isSdkInitialized = AtomicBoolean(false)
-    private var cachedRewardedAd: RewardedAd? = null
-    private var adLoadedAtElapsed: Long = 0L
-    private var isLoadingAd: Boolean = false
+    private val isInitialized = AtomicBoolean(false)
+    private var preloadedRewarded: RewardedAd? = null
+    private var isLoadingRewarded = false
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     fun initializeWithConsent(activity: Activity, onReady: () -> Unit) {
-        val appCtx = activity.applicationContext
-        if (isSdkInitialized.get()) {
-            preloadRewardedAd(appCtx)
-            onReady()
-            return
-        }
-        val params = ConsentRequestParameters.Builder().build()
+        val params = ConsentRequestParameters.Builder().setTagForUnderAgeOfConsent(false).build()
         val consentInfo = UserMessagingPlatform.getConsentInformation(activity)
         consentInfo.requestConsentInfoUpdate(
             activity,
             params,
             {
                 UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) {
-                    startMobileAds(appCtx, onReady)
+                    startSdkOnce(activity.applicationContext, onReady)
                 }
             },
-            {
-                startMobileAds(appCtx, onReady)
-            }
+            { startSdkOnce(activity.applicationContext, onReady) }
         )
     }
 
-    private fun startMobileAds(appCtx: Context, onReady: () -> Unit) {
-        if (isSdkInitialized.compareAndSet(false, true)) {
-            MobileAds.initialize(appCtx) {
-                preloadRewardedAd(appCtx)
+    private fun startSdkOnce(context: Context, onReady: () -> Unit) {
+        if (isInitialized.compareAndSet(false, true)) {
+            MobileAds.initialize(context) {
+                preloadRewardedAd(context)
                 onReady()
             }
         } else {
-            preloadRewardedAd(appCtx)
+            preloadRewardedAd(context)
             onReady()
         }
     }
 
     fun attachBanner(activity: Activity, container: FrameLayout): AdView {
         container.removeAllViews()
-        val adView = AdView(activity).apply {
-            adUnitId = BANNER_AD_UNIT_ID
-            setAdSize(AdSize.BANNER)
-        }
+        val adView = AdView(activity)
+        adView.adUnitId = BANNER_UNIT_ID
+        val widthDp = (activity.resources.displayMetrics.widthPixels /
+            activity.resources.displayMetrics.density).toInt().coerceAtLeast(320)
+        adView.setAdSize(AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(activity, widthDp))
         container.addView(adView)
         adView.loadAd(AdRequest.Builder().build())
         return adView
     }
 
     fun preloadRewardedAd(context: Context) {
-        val appCtx = context.applicationContext
-        if (!NetworkHelper.isInternetValidated(appCtx)) return
-        if (isValidCachedAdAvailable()) return
-        if (isLoadingAd) return
-
-        isLoadingAd = true
+        if (!isInitialized.get() || preloadedRewarded != null || isLoadingRewarded) return
+        if (!NetworkHelper.isInternetValidated(context)) return
+        isLoadingRewarded = true
         RewardedAd.load(
-            appCtx,
-            REWARDED_AD_UNIT_ID,
+            context.applicationContext,
+            REWARDED_UNIT_ID,
             AdRequest.Builder().build(),
             object : RewardedAdLoadCallback() {
                 override fun onAdLoaded(ad: RewardedAd) {
-                    cachedRewardedAd = ad
-                    adLoadedAtElapsed = SystemClock.elapsedRealtime()
-                    isLoadingAd = false
+                    isLoadingRewarded = false
+                    preloadedRewarded = ad
                 }
 
                 override fun onAdFailedToLoad(error: LoadAdError) {
-                    cachedRewardedAd = null
-                    isLoadingAd = false
+                    isLoadingRewarded = false
+                    preloadedRewarded = null
                 }
             }
         )
@@ -107,49 +93,40 @@ object AdManager {
         preloadNextAfterStart: Boolean,
         onEarnedReward: () -> Unit,
         onClosedWithoutReward: () -> Unit,
-        onFailedToLoad: (isNoFill: Boolean) -> Unit
+        onFailedToLoad: () -> Unit
     ) {
-        val appCtx = activity.applicationContext
-        if (!NetworkHelper.isInternetValidated(appCtx)) {
-            onFailedToLoad(false)
-            return
-        }
-
-        val readyAd = if (isValidCachedAdAvailable()) cachedRewardedAd else null
-        if (readyAd != null) {
-            cachedRewardedAd = null
-            presentAd(activity, readyAd, preloadNextAfterStart, onEarnedReward, onClosedWithoutReward)
+        val cached = preloadedRewarded
+        if (cached != null) {
+            preloadedRewarded = null
+            if (preloadNextAfterStart) preloadRewardedAd(activity)
+            presentAd(activity, cached, onEarnedReward, onClosedWithoutReward)
             return
         }
 
         var timedOut = false
-        val handler = Handler(Looper.getMainLooper())
-        val timeoutTask = Runnable {
+        val timeoutRunnable = Runnable {
             timedOut = true
-            isLoadingAd = false
-            onFailedToLoad(false)
+            isLoadingRewarded = false
+            onFailedToLoad()
         }
-        handler.postDelayed(timeoutTask, 8500L)
+        mainHandler.postDelayed(timeoutRunnable, 8500L)
 
-        isLoadingAd = true
         RewardedAd.load(
-            appCtx,
-            REWARDED_AD_UNIT_ID,
+            activity.applicationContext,
+            REWARDED_UNIT_ID,
             AdRequest.Builder().build(),
             object : RewardedAdLoadCallback() {
                 override fun onAdLoaded(ad: RewardedAd) {
                     if (timedOut) return
-                    handler.removeCallbacks(timeoutTask)
-                    isLoadingAd = false
-                    presentAd(activity, ad, preloadNextAfterStart, onEarnedReward, onClosedWithoutReward)
+                    mainHandler.removeCallbacks(timeoutRunnable)
+                    if (preloadNextAfterStart) preloadRewardedAd(activity)
+                    presentAd(activity, ad, onEarnedReward, onClosedWithoutReward)
                 }
 
                 override fun onAdFailedToLoad(error: LoadAdError) {
                     if (timedOut) return
-                    handler.removeCallbacks(timeoutTask)
-                    isLoadingAd = false
-                    val isNoFill = error.code == AdRequest.ERROR_CODE_NO_FILL
-                    onFailedToLoad(isNoFill)
+                    mainHandler.removeCallbacks(timeoutRunnable)
+                    onFailedToLoad()
                 }
             }
         )
@@ -158,20 +135,15 @@ object AdManager {
     private fun presentAd(
         activity: Activity,
         ad: RewardedAd,
-        preloadNextAfterStart: Boolean,
         onEarnedReward: () -> Unit,
         onClosedWithoutReward: () -> Unit
     ) {
         var rewardEarned = false
         ProtectionStateManager.isAdCurrentlyShowing = true
-        if (preloadNextAfterStart) {
-            preloadRewardedAd(activity.applicationContext)
-        }
-
         ad.fullScreenContentCallback = object : FullScreenContentCallback() {
             override fun onAdDismissedFullScreenContent() {
                 ProtectionStateManager.isAdCurrentlyShowing = false
-                if (!rewardEarned) onClosedWithoutReward()
+                if (rewardEarned) onEarnedReward() else onClosedWithoutReward()
             }
 
             override fun onAdFailedToShowFullScreenContent(error: AdError) {
@@ -179,22 +151,6 @@ object AdManager {
                 onClosedWithoutReward()
             }
         }
-
-        ad.show(activity) {
-            rewardEarned = true
-            ProtectionStateManager.isAdCurrentlyShowing = false
-            onEarnedReward()
-        }
-    }
-
-    private fun isValidCachedAdAvailable(): Boolean {
-        if (cachedRewardedAd == null) return false
-        val age = SystemClock.elapsedRealtime() - adLoadedAtElapsed
-        if (age > AD_EXPIRY_MS) {
-            cachedRewardedAd = null
-            return false
-        }
-        return true
+        ad.show(activity) { rewardEarned = true }
     }
 }
-
