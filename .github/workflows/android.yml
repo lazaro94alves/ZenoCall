@@ -24,9 +24,14 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Decode Keystore
+      - name: Decode and Verify Keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
-          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > "${{ github.workspace }}/app/upload-keystore.jks"
+          printf '%s' "$KEYSTORE_BASE64" | tr -d ' \n\r\t' | base64 -d > "${{ github.workspace }}/app/upload-keystore.jks"
+          keytool -list -keystore "${{ github.workspace }}/app/upload-keystore.jks" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS"
 
       - name: Build Signed Release AAB
         env:
@@ -45,4 +50,3 @@ jobs:
         with:
           name: ZenoCall-PlayStore-AAB
           path: app/build/outputs/bundle/release/app-release.aab
-
